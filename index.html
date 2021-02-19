@@ -111,8 +111,8 @@
             const el = document.getElementById('__LAYER_GRID');
             if (el) {
               el.style.display = 'block';
-              el.style.top = e.clientY + 2 + 'px';
-              el.style.left = e.clientX + 2 + 'px';
+              el.style.top = e.clientY + 'px';
+              el.style.left = e.clientX + 'px';
               el.style.width = '10px';
               el.style.height = '10px';
               statusEl.textContent = '';
@@ -133,8 +133,8 @@
             if (el) {
               const hPx = e.clientY - status.start.y > 10 ? e.clientY - status.start.y : 10;
               const wPx = e.clientX - status.start.x > 10 ? e.clientX - status.start.x : 10;
-              el.style.width =  wPx - 4 + 'px';
-              el.style.height = hPx - 4 + 'px';
+              el.style.width =  wPx + 'px';
+              el.style.height = hPx + 'px';
               const h = (hPx * stdPx).toFixed(1);
               const w = (wPx * stdPx).toFixed(1);
               const d = (Math.sqrt(Math.pow(w, 2) + Math.pow(h, 2))).toFixed(1);
