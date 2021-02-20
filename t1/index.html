@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>조작가능 테스트</title>
+  <style>
+    html, body {
+        height: 100%;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+    body {
+        position: relative;
+    }
+  </style>
+</head>
+<body>
+<iframe src="//section.blog.naver.com/BlogHome.nhn?directoryNo=0&currentPage=1&groupId=0" width="100%" height="100%"></iframe>
+<script>
+
+  const resolutions = '1366x768';
+  const monitors = 17;
+  const stdRes = resolutions.split("x");
+  const diagonal = Math.sqrt(Math.pow(parseInt(stdRes[0]), 2) + Math.pow(parseInt(stdRes[1]), 2)).toFixed(2);
+  const stdPx = 25.4 / (diagonal / monitors); // mm 기준
+
+  (function (){
+    const htmlEl = document.body;
+    let isSelect = false;
+    let status = {
+      start: {
+        x: 0,
+        y: 0
+      },
+      end: {
+        x: 0,
+        y: 0
+      }
+    };
+    let isDrawing = false;
+
+    const gridEl = document.createElement('div');
+    gridEl.style.position = 'absolute';
+    gridEl.style.zIndex = '99999';
+    gridEl.style.outline = 'red dashed 2px';
+    // gridEl.style.outlineOffset = '1px'
+    // gridEl.style.borderColor = 'red';
+    // gridEl.style.borderWidth = '3px';
+    // gridEl.style.borderStyle = 'dotted';
+    gridEl.style.display = 'none';
+    gridEl.id = '__LAYER_GRID';
+    htmlEl.appendChild(gridEl);
+
+    const statusEl = document.createElement('div');
+    statusEl.style.position = 'absolute';
+    statusEl.style.top = '10px';
+    statusEl.style.right = '10px';
+    statusEl.style.zIndex = '999999';
+    statusEl.style.whiteSpace = 'pre';
+    statusEl.style.userSelect = 'none';
+    statusEl.style.padding = '5px';
+    statusEl.style.backgroundColor = '#333';
+    statusEl.style.color = '#fff';
+    statusEl.style.opacity = '.8';
+    statusEl.id = '__LAYER_STATUS';
+
+    const button = document.createElement('button');
+    button.style.position = 'absolute';
+    button.textContent = '시작';
+    button.style.top = '10px';
+    button.style.left = '10px';
+    button.style.zIndex = '999999';
+    button.style.userSelect = 'none';
+    button.id = '__LAYER_BTN';
+
+    const keyCodeChk = (e) => {
+      if (e.keyCode === 27) {
+        statusEl.textContent = ''
+        const el = document.getElementById('__LAYER_GRID');
+        if (el) {
+          el.style.display = 'none';
+        }
+      }
+    }
+    window.addEventListener('keyup', keyCodeChk);
+
+    const startEvt = e => {
+      if (!isSelect) {
+        const layerEl = document.createElement('div');
+        // layerEl.style.width = '100%';
+        // layerEl.style.height = '100%';
+        layerEl.style.position = 'absolute';
+        layerEl.style.top = '0';
+        layerEl.style.left = '0';
+        layerEl.style.right = '0';
+        layerEl.style.bottom = '0';
+        layerEl.style.cursor = 'crosshair';
+        layerEl.id = '__LAYER_AREA';
+        htmlEl.appendChild(layerEl);
+        htmlEl.appendChild(statusEl);
+        document.getElementById('__LAYER_BTN').textContent = '종료';
+
+        window.addEventListener('mousedown', e => {
+          e.preventDefault();
+          if (isDrawing === false) {
+            // console.log('mousedown', e.clientX, e.clientY);
+            isDrawing = true;
+            status.start.x = e.clientX;
+            status.start.y = e.clientY;
+            const el = document.getElementById('__LAYER_GRID');
+            if (el) {
+              el.style.display = 'block';
+              el.style.top = e.clientY + 'px';
+              el.style.left = e.clientX + 'px';
+              el.style.width = '10px';
+              el.style.height = '10px';
+              statusEl.textContent = '';
+            }
+            document.getElementById('__LAYER_GRID').style.background = '';
+            // const btn = document.getElementById('__LAYER_BTN');
+            // if (btn) btn.style.display = 'none';
+          }
+        });
+
+        window.addEventListener('mousemove', e => {
+          e.preventDefault();
+          if (isDrawing === true) {
+            // console.log('mousemove', e.clientX, e.clientY);
+            status.end.x = e.clientX;
+            status.end.y = e.clientY;
+            const el = document.getElementById('__LAYER_GRID');
+            if (el) {
+              const hPx = e.clientY - status.start.y > 10 ? e.clientY - status.start.y : 10;
+              const wPx = e.clientX - status.start.x > 10 ? e.clientX - status.start.x : 10;
+              el.style.width =  wPx + 'px';
+              el.style.height = hPx + 'px';
+              const h = (hPx * stdPx).toFixed(1);
+              const w = (wPx * stdPx).toFixed(1);
+              const d = (Math.sqrt(Math.pow(w, 2) + Math.pow(h, 2))).toFixed(1);
+              statusEl.textContent = `${resolutions} ${monitors}in\nwidth : ${wPx}px x height : ${hPx}px\n${w}mm x ${h}mm d : ${d}mm`;
+            }
+          }
+        });
+
+        window.addEventListener('mouseup', e => {
+          e.preventDefault();
+          if (isDrawing === true) {
+            // console.log('mouseup', e.clientX, e.clientY);
+            isDrawing = false;
+            document.getElementById('__LAYER_GRID').style.background = 'rgba(255, 192, 203, .2)';
+            // const btn = document.getElementById('__LAYER_BTN');
+            // if (btn) btn.style.display = 'block';
+          }
+        });
+
+        // document.getElementById('__LAYER_GRID').addEventListener('mousedown', e => {
+        //   if (isDrawing === false) e.stopPropagation();
+        // });
+
+      } else {
+        window.removeEventListener('keyup', keyCodeChk);
+        gridEl.style.display = 'none';
+        isDrawing = false;
+        document.getElementById('__LAYER_AREA').remove();
+        document.getElementById('__LAYER_STATUS').remove();
+        document.getElementById('__LAYER_BTN').textContent = '시작';
+      }
+      isSelect = !isSelect;
+    }
+    button.addEventListener('click', startEvt);
+    htmlEl.appendChild(button);
+  })();
+</script>
+</body>
+</html>
