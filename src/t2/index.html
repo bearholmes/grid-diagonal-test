@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>텍스트 포인트 테스트</title>
+  <style>
+      html, body {
+          height: 100%;
+          width: 100%;
+          padding: 0;
+          margin: 0;
+      }
+  </style>
+</head>
+<body>
+<div style="padding: 50px; text-align: center; font-size: 16pt">font-size: 16pt 한글 abc ABC 01234</div>
+<div style="padding: 50px; text-align: center; font-size: 16px">font-size: 16px 한글 abc ABC 01234</div>
+<div style="padding: 50px; text-align: center; font-size: 1em">font-size: 1em 한글 abc ABC 01234</div>
+<div style="padding: 50px; text-align: center; font-size: 1rem">font-size: 1rem 한글 abc ABC 01234</div>
+  <script>
+    (function () {
+      const htmlEl = document.body;
+      const screenInfo = window.screen;
+      const pixelRatio = (typeof window.devicePixelRatio === 'undefined' ? 1 : window.devicePixelRatio);
+
+      const $ = (id) => {
+        return document.getElementById(id);
+      };
+
+      class ScreenInfo {
+        constructor(width, height, ratio) {
+          this._height = height;
+          this._width = width;
+          this._ratio = ratio;
+        }
+
+        get width () {
+          return this._width;
+        }
+        get height () {
+          return this._height;
+        }
+        get pixelRatio () {
+          return this._ratio;
+        }
+        get real () {
+          return {
+            width: this._width * this._ratio,
+            height: this._height * this._ratio,
+            pixelRatio: 1
+          }
+        }
+      }
+
+      const myScreen = new ScreenInfo(screenInfo.width, screenInfo.height, pixelRatio);
+      console.table({
+        origin: {
+          width : myScreen.width,
+          height : myScreen.height,
+          pixelRatio : myScreen.pixelRatio
+        },
+        real : myScreen.real
+      });
+
+      //Math.sqrt(Math.pow(parseInt(std_res[0]), 2) + Math.pow(parseInt(std_res[1]), 2)).toFixed(2)
+      console.log((Math.sqrt(Math.pow(myScreen.width, 2) + Math.pow(myScreen.height, 2)).toFixed(2)/96).toFixed(1))
+
+      const data = {
+        resolutions: {
+          width: myScreen.width,
+          height: myScreen.height
+        },
+        box: {
+          width: 0,
+          height: 0
+        },
+        pt: 16,
+        physicalDiagonal: (Math.sqrt(Math.pow(myScreen.width, 2) + Math.pow(myScreen.height, 2)).toFixed(2)/96).toFixed(1),
+        isDrawing: false,
+        isSelect: false
+      };
+
+      const grid = {
+        createElLayer () {
+          const el = document.createElement('div');
+          el.style.position = 'absolute';
+          el.style.zIndex = '99999';
+          el.style.outline = 'red dotted 2px';
+          el.style.display = 'none';
+          el.style.cursor = 'grab';
+          el.id = '__LAYER_GRID';
+          htmlEl.appendChild(el);
+        },
+        createElBtn () {
+          const el = document.createElement('button');
+          el.style.position = 'fixed';
+          el.textContent = '시작';
+          el.style.top = '10px';
+          el.style.left = '10px';
+          el.style.zIndex = '2147483647';
+          el.style.userSelect = 'none';
+          el.id = '__LAYER_BTN';
+          htmlEl.appendChild(el);
+        },
+        createElDimmed () {
+          const el = document.createElement('div');
+          el.style.position = 'absolute';
+          el.style.top = '0';
+          el.style.left = '0';
+          // el.style.right = '0';
+          // el.style.bottom = '0';
+          el.style.width = document.body.scrollWidth + 'px';
+          el.style.height = document.body.scrollHeight + 'px';
+          el.style.backgroundColor = 'pink';
+          el.style.opacity = '.2';
+          el.style.cursor = 'crosshair';
+          el.id = '__LAYER_AREA';
+          htmlEl.appendChild(el);
+        },
+        createElMenu () {
+          const el = document.createElement('div');
+          el.style.position = 'fixed';
+          el.style.width = '180px';
+          el.style.height = 'calc(100% - 60px)';
+          el.style.padding = '40px 20px 20px 20px';
+          el.style.margin = '0';
+          el.style.fontFamily = 'sans-serif'
+          el.style.fontSize = '14px';
+          el.style.fontWeight = 'normal';
+          el.style.backgroundColor = '#333';
+          el.style.color = '#fff';
+          el.style.opacity = '.8';
+          el.style.whiteSpace = 'pre';
+          el.style.userSelect = 'none';
+          el.style.zIndex = '999999';
+          el.style.top = '0';
+          el.style.left = '0';
+          el.style.zIndex = '2147483646';
+          el.style.overflowY = 'auto';
+          el.id = '__LAYER_MENU';
+          const titleEl = document.createElement('strong');
+          titleEl.textContent = '환경설정';
+          titleEl.style.display = 'block';
+          titleEl.style.marginBottom = '14px';
+          // ${data.physicalDiagonal}\n${data.pt}pt x ${data.pt}pt \n
+          const screenWrapEl = document.createElement('div');
+          screenWrapEl.style.display = 'block';
+          const screenInpEl = document.createElement('input');
+          screenInpEl.type = 'text';
+          screenInpEl.value = data.physicalDiagonal;
+          screenInpEl.style.display = 'inline-block';
+          screenInpEl.style.border = '1px solid #efefef';
+          screenInpEl.style.borderRadius = '5px';
+          screenInpEl.style.backgroundColor = 'transparent';
+          screenInpEl.style.color = '#fff';
+          screenInpEl.style.padding = '5px';
+          screenInpEl.style.marginBottom = '7px';
+          screenInpEl.style.width = '95px'
+          screenInpEl.style.textAlign = 'right';
+          screenInpEl.id = '__SCREEN_INP';
+          const screenTxtEl = document.createElement('span');
+          screenTxtEl.textContent = '인치';
+          screenTxtEl.style.marginLeft = '3px';
+
+          const ptWrapEl = document.createElement('div');
+          ptWrapEl.style.display = 'block';
+          const ptInpEl = document.createElement('input');
+          ptInpEl.type = 'text';
+          ptInpEl.value = data.pt;
+          ptInpEl.style.display = 'inline-block';
+          ptInpEl.style.border = '1px solid #efefef';
+          ptInpEl.style.borderRadius = '5px';
+          ptInpEl.style.backgroundColor = 'transparent';
+          ptInpEl.style.color = '#fff';
+          ptInpEl.style.padding = '5px';
+          ptInpEl.style.marginBottom = '7px';
+          ptInpEl.style.width = '95px'
+          ptInpEl.style.textAlign = 'right';
+          ptInpEl.id = '__PT_INP';
+          const ptTxtEl = document.createElement('span');
+          ptTxtEl.textContent = 'pt';
+          ptTxtEl.style.marginLeft = '3px';
+
+          const resWrapEl = document.createElement('div');
+          resWrapEl.style.display = 'block';
+          const resWInpEl = document.createElement('input');
+          resWInpEl.type = 'text';
+          resWInpEl.value = data.resolutions.width;
+          resWInpEl.style.display = 'inline-block';
+          resWInpEl.style.border = '1px solid #efefef';
+          resWInpEl.style.borderRadius = '5px';
+          resWInpEl.style.backgroundColor = 'transparent';
+          resWInpEl.style.color = '#fff';
+          resWInpEl.style.padding = '5px';
+          resWInpEl.style.marginBottom = '7px';
+          resWInpEl.style.width = '65px'
+          resWInpEl.style.textAlign = 'right';
+          resWInpEl.id = '__RES_W_INP';
+          const resTxtEl = document.createElement('span');
+          resTxtEl.textContent = 'x';
+          resTxtEl.style.margin = '0 3px';
+          const resHInpEl = document.createElement('input');
+          resHInpEl.type = 'text';
+          resHInpEl.value = data.resolutions.height;
+          resHInpEl.style.display = 'inline-block';
+          resHInpEl.style.border = '1px solid #efefef';
+          resHInpEl.style.borderRadius = '5px';
+          resHInpEl.style.backgroundColor = 'transparent';
+          resHInpEl.style.color = '#fff';
+          resHInpEl.style.padding = '5px';
+          resHInpEl.style.marginBottom = '7px';
+          resHInpEl.style.width = '65px'
+          resHInpEl.style.textAlign = 'right';
+          resHInpEl.id = '__RES_H_INP';
+
+          const submitEl = document.createElement('button');
+          submitEl.textContent = '적용';
+          submitEl.style.padding = '3px';
+          submitEl.style.display = 'block';
+          submitEl.style.width = '100%';
+          submitEl.style.marginBottom = '20px';
+          submitEl.id = '__SUBMIT_BTN';
+
+          const infoTitleEl = document.createElement('strong');
+          infoTitleEl.textContent = '내 디바이스 정보';
+          infoTitleEl.style.display = 'block';
+          infoTitleEl.style.margin = '32px 0 14px 0';
+
+          const infoEl = document.createElement('span');
+          infoEl.textContent = `현재 해상도 : ${myScreen.width} x ${myScreen.height}\n픽셀 비율 : ${myScreen.pixelRatio}\n물리적 해상도: ${myScreen.real.width} x ${myScreen.real.height}`;
+
+          const ppiTitleEl = document.createElement('strong');
+          ppiTitleEl.textContent = '환산 정보';
+          ppiTitleEl.style.display = 'block';
+          ppiTitleEl.style.margin = '14px 0';
+
+          const ppiEl = document.createElement('span');
+          const ppi = this.getPpi(data.resolutions.width, data.resolutions.height, data.physicalDiagonal);
+          ppiEl.id = '__STATUS_INFO';
+          ppiEl.textContent = `${data.resolutions.width} x ${data.resolutions.height} ${data.physicalDiagonal}인치 \nPPI : ${ppi}\n1mm : ${Math.round(ppi/25.4)}px\n1pt : ${Math.round(ppi/72)}px`
+          ppiEl.style.marginBottom = '30px';
+
+          el.appendChild(titleEl);
+          el.appendChild(resWrapEl);
+          resWrapEl.appendChild(resWInpEl);
+          resWrapEl.appendChild(resTxtEl);
+          resWrapEl.appendChild(resHInpEl);
+          el.appendChild(screenWrapEl);
+          screenWrapEl.appendChild(screenInpEl);
+          screenWrapEl.appendChild(screenTxtEl);
+          el.appendChild(ptWrapEl);
+          ptWrapEl.appendChild(ptInpEl);
+          ptWrapEl.appendChild(ptTxtEl);
+          el.appendChild(submitEl);
+          el.appendChild(ppiTitleEl);
+          el.appendChild(ppiEl);
+          el.appendChild(infoTitleEl);
+          el.appendChild(infoEl);
+          htmlEl.appendChild(el);
+        },
+        removeEl (id) {
+          $(id).remove();
+        },
+        getPpi (w, h, pd) {
+          const measure = Math.round(Math.sqrt(w * w + h * h));
+          return (Math.round(measure / pd * 1e3) / 1e3);
+        },
+        submitEvt () {
+          console.log('__SUBMIT_BTN')
+          const inpPt = $('__PT_INP').value;
+          const inpScreen = $('__SCREEN_INP').value;
+          const inpResW = $('__RES_W_INP').value;
+          const inpResH = $('__RES_H_INP').value;
+
+          data.pt = inpPt;
+          data.physicalDiagonal = inpScreen;
+          data.resolutions.width = inpResW;
+          data.resolutions.height = inpResH;
+
+          const ppi = grid.getPpi(inpResW, inpResH, inpScreen);
+          const pt = Math.round(ppi/72);
+
+          data.box.width = inpPt * pt;
+          data.box.height = inpPt * pt;
+
+          const el = $('__LAYER_GRID');
+          if (el) {
+            el.style.width = data.box.width + 'px';
+            el.style.height = data.box.height + 'px';
+          }
+          $('__STATUS_INFO').textContent = `${data.resolutions.width} x ${data.resolutions.height} ${data.physicalDiagonal}인치 \nPPI : ${ppi}\n1mm : ${Math.round(ppi/25.4)}px\n1pt : ${Math.round(ppi/72)}px`
+        },
+        turnEvt (e) {
+          console.log('turnEvt');
+          // if (data.isDrawing) {
+          //   $('__LAYER_GRID').style.display = 'none';
+          // } else {
+          const ppi = grid.getPpi(data.resolutions.width, data.resolutions.height, data.physicalDiagonal);
+          const pt = Math.round(ppi/72);
+          data.box.width = data.pt * pt;
+          data.box.height = data.pt * pt;
+
+          // const mm = Math.round(ppi/25.4);
+          // data.box.width = 10 * mm;
+          // data.box.height = 10 * mm;
+
+          const el = $('__LAYER_GRID');
+          if (el) {
+            el.style.top = e.pageY + 'px'; // clientY
+            el.style.left = e.pageX + 'px';
+            el.style.width = data.box.width + 'px';
+            el.style.height = data.box.height + 'px';
+          }
+          $('__LAYER_GRID').style.display = 'block';
+          $('__LAYER_GRID').draggable = true;
+          // }
+          // data.isDrawing = !data.isDrawing;
+        },
+        dragStart (e) {
+          // console.log('dragStart');
+          $('__LAYER_GRID').style.cursor = 'grabbing';
+          $('__LAYER_AREA').style.cursor = 'grabbing';
+        },
+        dragMove (e) {
+          // console.log('dragMove', e);
+          const el = $('__LAYER_GRID');
+          if (el && e.pageX && e.pageY) {
+            el.style.top = e.pageY - (data.box.height/2) + 'px';
+            el.style.left = e.pageX - (data.box.width/2) + 'px';
+          }
+        },
+        dragEnd (e) {
+          // console.log('dragEnd');
+          $('__LAYER_GRID').style.cursor = 'grab';
+          $('__LAYER_AREA').style.cursor = 'crosshair';
+        },
+        btnEvt () {
+          if (data.isSelect) {
+            $('__LAYER_AREA').removeEventListener('click', grid.turnEvt);
+            grid.removeEl('__LAYER_AREA');
+            grid.removeEl('__LAYER_GRID');
+            grid.removeEl('__LAYER_MENU');
+            $('__LAYER_BTN').textContent = '시작';
+          } else {
+            grid.createElDimmed();
+            grid.createElLayer();
+            grid.createElMenu();
+            $('__SUBMIT_BTN').addEventListener('click', grid.submitEvt);
+            $('__LAYER_AREA').addEventListener('click', grid.turnEvt);
+            const gridEl = $('__LAYER_GRID');
+            gridEl.addEventListener('dragstart', grid.dragStart);
+            gridEl.addEventListener('drag', grid.dragMove);
+            gridEl.addEventListener('dragend', grid.dragEnd);
+            $('__LAYER_BTN').textContent = '종료';
+          }
+          data.isSelect = !data.isSelect;
+        },
+        init () {
+          this.createElBtn();
+          $('__LAYER_BTN').addEventListener('click', this.btnEvt);
+        }
+      };
+
+      grid.init();
+    })();
+  </script>
+</body>
+</html>
